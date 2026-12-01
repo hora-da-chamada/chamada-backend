@@ -1,18 +1,13 @@
 name: Java CI with Maven
 
-# 1. Gatilhos: Define quando a pipeline é executada
 on:
   push:
-    branches: [ "main" ] # Substitua por master se for o caso
+    branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
-
-# 2. Definição do Job: Configura a máquina virtual
 jobs:
   build:
     runs-on: ubuntu-latest
-
-    # 3. Os seus passos (já estavam corretos)
     steps:
     - uses: actions/checkout@v3
     
@@ -21,7 +16,7 @@ jobs:
       with:
         java-version: '17'
         distribution: 'temurin'
-        cache: 'maven' # Dica: Adicione isto para acelerar testes futuros
+        cache: 'maven'
         
     - name: Build with Maven
       run: mvn clean package

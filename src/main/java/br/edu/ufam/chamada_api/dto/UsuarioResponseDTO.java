@@ -1,5 +1,6 @@
 package br.edu.ufam.chamada_api.dto;
 
+import br.edu.ufam.chamada_api.domain.TipoUsuario;
 import br.edu.ufam.chamada_api.domain.Usuario;
 import java.util.UUID;
 
@@ -8,7 +9,7 @@ public record UsuarioResponseDTO(
     String nome,
     String email,
     String matricula,
-    String tipo
+    TipoUsuario tipo
 ) {
     public static UsuarioResponseDTO fromEntity(Usuario usuario) {
         if (usuario == null) return null;

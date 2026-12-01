@@ -3,6 +3,8 @@ package br.edu.ufam.chamada_api.controller;
 import br.edu.ufam.chamada_api.dto.UsuarioRegistroDTO;
 import br.edu.ufam.chamada_api.dto.UsuarioResponseDTO;
 import br.edu.ufam.chamada_api.service.UsuarioService;
+import jakarta.validation.Valid;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,7 +19,7 @@ public class UsuarioController {
     }
 
     @PostMapping
-    public ResponseEntity<UsuarioResponseDTO> criar(@RequestBody UsuarioRegistroDTO dto) {
+    public ResponseEntity<UsuarioResponseDTO> criar(@RequestBody @Valid UsuarioRegistroDTO dto) {
         UsuarioResponseDTO novoUsuario = service.cadastrar(dto); 
         return ResponseEntity.ok(novoUsuario);
     }

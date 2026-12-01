@@ -20,5 +20,11 @@ public class Usuario {
     private String nome;
     private String email;
     private String matricula;
-    private String tipo;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private TipoUsuario tipo;
+     @Column(name = "senha_hash")
+    private String senhaHash;
+
 }

@@ -13,6 +13,8 @@ import java.util.UUID;
     @Index(name = "idx_sessao_ativa", columnList = "ativa")
 })
 public class SessaoChamada {
+    @Column(name = "codigo_acesso", length = 4)
+    private String codigoAcesso;
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;

@@ -1,22 +1,25 @@
 package br.edu.ufam.chamada_api.service;
 
+import br.edu.ufam.chamada_api.domain.TipoUsuario;
 import br.edu.ufam.chamada_api.domain.Usuario;
 import br.edu.ufam.chamada_api.dto.UsuarioRegistroDTO;
 import br.edu.ufam.chamada_api.dto.UsuarioResponseDTO;
+import br.edu.ufam.chamada_api.exceptions.ConflitoException;
 import br.edu.ufam.chamada_api.repository.UsuarioRepository;
+
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.util.List;
 
 @Service
 public class UsuarioService {
-
-    private final UsuarioRepository repository;
-
-    public UsuarioService(UsuarioRepository repository) {
-        this.repository = repository;
-    }
+private final UsuarioRepository repository;
+private final PasswordEncoder passwordEncoder;
+    public UsuarioService(UsuarioRepository repository, PasswordEncoder passwordEncoder) {
+    this.repository = repository;
+    this.passwordEncoder = passwordEncoder;
+}
 
     @Transactional
     public UsuarioResponseDTO cadastrar(UsuarioRegistroDTO dto) {
@@ -24,17 +27,19 @@ public class UsuarioService {
         String matriculaSanitizada = dto.matricula().trim();
 
         if (repository.findByMatricula(matriculaSanitizada).isPresent()) {
-            throw new RuntimeException("Já existe um usuário com esta matrícula");
+            throw new ConflitoException("Já existe um usuário com esta matrícula");
         }
         if (repository.findByEmail(emailSanitizado).isPresent()) { 
-            throw new RuntimeException("Já existe um usuário com este e-mail");
+            throw new ConflitoException("Já existe um usuário com este e-mail");
         }
 
         Usuario usuario = new Usuario();
         usuario.setNome(dto.nome().trim());
         usuario.setEmail(emailSanitizado);
         usuario.setMatricula(matriculaSanitizada);
-        usuario.setTipo("ALUNO"); 
+        usuario.setSenhaHash(passwordEncoder.encode(dto.senha()));
+        usuario.setTipo(TipoUsuario.ALUNO);
+        usuario.setTipo(TipoUsuario.ALUNO); 
 
         Usuario usuarioSalvo = repository.save(usuario);
         return UsuarioResponseDTO.fromEntity(usuarioSalvo);

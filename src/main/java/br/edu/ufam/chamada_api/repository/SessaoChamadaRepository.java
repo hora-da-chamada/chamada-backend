@@ -8,7 +8,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.UUID;
 
 public interface SessaoChamadaRepository extends JpaRepository<SessaoChamada, UUID> {
-    
     @EntityGraph(attributePaths = {"professor"})
-    Page<SessaoChamada> findByAtivaTrue(Pageable pageable);
+    Page<SessaoChamada> findByProfessorIdAndAtivaTrue(UUID professorId, Pageable pageable);
 }

@@ -5,6 +5,7 @@ import br.edu.ufam.chamada_api.dto.PresencaResponseDTO;
 import br.edu.ufam.chamada_api.dto.SessaoAbertaResponseDTO;
 import br.edu.ufam.chamada_api.dto.SessaoChamadaResponseDTO;
 import br.edu.ufam.chamada_api.service.SessaoChamadaService;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -33,10 +34,15 @@ public ResponseEntity<SessaoAbertaResponseDTO> abrirSessao(
     return ResponseEntity.ok(service.abrirSessao(professorId, request.nomeDisciplina()));
 }
 
-    @GetMapping("/ativas")
-    public ResponseEntity<Page<SessaoChamadaResponseDTO>> listarAtivas(@PageableDefault(size = 20) Pageable pageable) {
-        return ResponseEntity.ok(service.listarSessoesAtivas(pageable));
-    }
+@GetMapping("/minhas")
+public ResponseEntity<Page<SessaoAbertaResponseDTO>> minhas(
+        Principal principal,
+        @PageableDefault(size = 20, sort = "dataHoraInicio", direction = Sort.Direction.DESC) Pageable pageable) {
+    UUID professorId = UUID.fromString(principal.getName());
+    return ResponseEntity.ok(service.listarSessoesDoProfessor(professorId, pageable));
+}
+
+
     @PutMapping("/{id}/encerrar")
 public ResponseEntity<SessaoChamadaResponseDTO> encerrar(@PathVariable UUID id, Principal principal) {
     UUID professorId = UUID.fromString(principal.getName());

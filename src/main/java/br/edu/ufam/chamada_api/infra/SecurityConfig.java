@@ -96,6 +96,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PUT, "/sessoes/*/encerrar").hasRole("PROFESSOR")
                 .requestMatchers(HttpMethod.GET, "/sessoes/*/presencas").hasRole("PROFESSOR")
                 .requestMatchers(HttpMethod.POST, "/presencas").hasRole("ALUNO")
+                .requestMatchers(HttpMethod.GET, "/sessoes/minhas").hasRole("PROFESSOR")
                 .anyRequest().authenticated())
             .exceptionHandling(e -> e
                 .authenticationEntryPoint(naoAutenticado)

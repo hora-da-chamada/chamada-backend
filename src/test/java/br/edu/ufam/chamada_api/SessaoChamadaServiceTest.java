@@ -3,6 +3,7 @@ package br.edu.ufam.chamada_api;
 import br.edu.ufam.chamada_api.domain.SessaoChamada;
 import br.edu.ufam.chamada_api.domain.TipoUsuario;
 import br.edu.ufam.chamada_api.domain.Usuario;
+import br.edu.ufam.chamada_api.dto.SessaoAbertaResponseDTO;
 import br.edu.ufam.chamada_api.dto.SessaoChamadaResponseDTO;
 import br.edu.ufam.chamada_api.exceptions.AcessoNegadoException;
 import br.edu.ufam.chamada_api.exceptions.RecursoNaoEncontradoException;
@@ -19,6 +20,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 import java.util.Optional;
@@ -111,4 +115,20 @@ class SessaoChamadaServiceTest {
                 () -> service.listarPresencas(sessao.getId(), UUID.randomUUID(), Pageable.unpaged()));
         verifyNoInteractions(presencaRepository);
     }
+
+    
+    @Test
+@DisplayName("Professor lista as próprias sessões ativas e recebe o PIN")
+void listaSessoesDoProfessor() {
+    sessao.setCodigoAcesso("4821");
+    Pageable pagina = PageRequest.of(0, 20);
+    when(sessaoRepository.findByProfessorIdAndAtivaTrue(professor.getId(), pagina))
+            .thenReturn(new PageImpl<>(java.util.List.of(sessao), pagina, 1));
+
+    Page<SessaoAbertaResponseDTO> resultado =
+            service.listarSessoesDoProfessor(professor.getId(), pagina);
+
+    assertEquals(1, resultado.getTotalElements());
+    assertEquals("4821", resultado.getContent().get(0).codigoAcesso());
+}
 }

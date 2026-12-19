@@ -57,4 +57,9 @@ public ResponseEntity<Page<PresencaResponseDTO>> listarPresencas(
     UUID professorId = UUID.fromString(principal.getName());
     return ResponseEntity.ok(service.listarPresencas(id, professorId, pageable));
 }
+@GetMapping("/ativas")
+public ResponseEntity<Page<SessaoChamadaResponseDTO>> listarAtivas(
+        @PageableDefault(size = 20, sort = "dataHoraInicio", direction = Sort.Direction.DESC) Pageable pageable) {
+    return ResponseEntity.ok(service.listarSessoesAtivas(pageable));
+}
 }

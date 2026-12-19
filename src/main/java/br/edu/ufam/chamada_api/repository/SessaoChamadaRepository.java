@@ -10,4 +10,7 @@ import java.util.UUID;
 public interface SessaoChamadaRepository extends JpaRepository<SessaoChamada, UUID> {
     @EntityGraph(attributePaths = {"professor"})
     Page<SessaoChamada> findByProfessorIdAndAtivaTrue(UUID professorId, Pageable pageable);
+    
+  @EntityGraph(attributePaths = {"professor"})
+    Page<SessaoChamada> findByAtivaTrue(Pageable pageable);
 }

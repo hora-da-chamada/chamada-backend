@@ -116,7 +116,6 @@ class SessaoChamadaServiceTest {
         verifyNoInteractions(presencaRepository);
     }
 
-    
     @Test
 @DisplayName("Professor lista as próprias sessões ativas e recebe o PIN")
 void listaSessoesDoProfessor() {

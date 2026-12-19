@@ -63,6 +63,13 @@ public Page<SessaoAbertaResponseDTO> listarSessoesDoProfessor(UUID professorId, 
             .map(SessaoAbertaResponseDTO::fromEntity);
 }
 
+@Transactional(readOnly = true)
+public Page<SessaoChamadaResponseDTO> listarSessoesAtivas(Pageable pageable) {
+    return sessaoRepository.findByAtivaTrue(pageable)
+            .map(SessaoChamadaResponseDTO::fromEntity);
+}
+
+
     @Transactional
     public SessaoChamadaResponseDTO encerrarSessao(UUID sessaoId, UUID professorId) {
         SessaoChamada sessao = buscarSessaoDoProfessor(sessaoId, professorId);

@@ -1,4 +1,4 @@
-name: Java CI with Maven
+name: Flutter CI
 
 on:
   push:
@@ -6,21 +6,29 @@ on:
   pull_request:
     branches: [ "main" ]
 
-permissions:
-  contents: read
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
+      - uses: subosito/flutter-action@v2
         with:
-          java-version: '21'
-          distribution: 'temurin'
-          cache: 'maven'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
 
-      - name: Build and test
-        run: mvn -B clean package
+      - name: Exigir a URL da API (variável API_BASE_URL do repositório)
+        if: github.ref == 'refs/heads/main'
+        run: test -n "${{ vars.API_BASE_URL }}"
+
+      - name: Gerar APK
+        if: github.ref == 'refs/heads/main'
+        run: flutter build apk --release --dart-define=API_BASE_URL=${{ vars.API_BASE_URL }}
+
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main'
+        with:
+          name: app-release
+          path: build/app/outputs/flutter-apk/app-release.apk

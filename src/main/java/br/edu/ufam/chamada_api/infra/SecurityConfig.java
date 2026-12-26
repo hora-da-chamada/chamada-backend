@@ -22,12 +22,19 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtGra
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import java.util.Arrays;
+import java.util.List;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+
+
 
 @Configuration
 public class SecurityConfig {
@@ -70,6 +77,27 @@ public class SecurityConfig {
         converter.setJwtGrantedAuthoritiesConverter(authorities);
         return converter;
     }
+    @Bean
+public CorsConfigurationSource corsConfigurationSource(
+        @Value("${app.cors.allowed-origins:}") String allowedOrigins) {
+    CorsConfiguration config = new CorsConfiguration();
+
+    List<String> origins = Arrays.stream(allowedOrigins.split(","))
+            .map(String::trim)
+            .filter(s -> !s.isEmpty())
+            .toList();
+
+    config.setAllowedOriginPatterns(origins.isEmpty()
+            ? List.of("http://localhost:*")
+            : origins);
+    config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+    config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
+    config.setAllowCredentials(true);
+
+    UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+    source.registerCorsConfiguration("/**", config);
+    return source;
+}
 
     // NOVO: as regras de rota
     @Bean
@@ -109,7 +137,6 @@ public class SecurityConfig {
         return http.build();
     }
 
-    // mesmo formato do GlobalExceptionHandler.ErroPadrao: {timestamp, erro, status}
     private static void escrever(HttpServletResponse res, int status, String mensagem) throws IOException {
         res.setStatus(status);
         res.setContentType("application/json;charset=UTF-8");

@@ -33,14 +33,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return resposta(HttpStatus.CONFLICT, "Registro duplicado ou dados inconsistentes.");
     }
 
-    // rede de segurança: o detalhe vai pro log, nunca pro cliente
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErroPadrao> tratarInesperado(Exception ex) {
         log.error("Erro inesperado", ex);
         return resposta(HttpStatus.INTERNAL_SERVER_ERROR, "Erro interno do servidor");
     }
 
-    // validação (@Valid): mesmo formato que você já tinha
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
@@ -51,7 +49,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 .body(new ErroPadrao(LocalDateTime.now(), "Erro de validação: " + mensagens, status.value()));
     }
 
-    // erros do próprio Spring MVC (rota inexistente, JSON malformado, UUID inválido...)
     @Override
     protected ResponseEntity<Object> handleExceptionInternal(Exception ex, Object body,
             HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {

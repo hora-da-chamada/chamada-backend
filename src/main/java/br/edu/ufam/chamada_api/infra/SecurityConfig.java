@@ -77,9 +77,11 @@ public class SecurityConfig {
         converter.setJwtGrantedAuthoritiesConverter(authorities);
         return converter;
     }
+
+
     @Bean
 public CorsConfigurationSource corsConfigurationSource(
-        @Value("${app.cors.allowed-origins:}") String allowedOrigins) {
+        @Value("${CORS_ORIGINS:${app.cors.allowed-origins:}}") String allowedOrigins) {
     CorsConfiguration config = new CorsConfiguration();
 
     List<String> origins = Arrays.stream(allowedOrigins.split(","))
@@ -87,9 +89,12 @@ public CorsConfigurationSource corsConfigurationSource(
             .filter(s -> !s.isEmpty())
             .toList();
 
-    config.setAllowedOriginPatterns(origins.isEmpty()
-            ? List.of("http://localhost:*")
-            : origins);
+    if (origins.isEmpty()) {
+        config.setAllowedOriginPatterns(List.of("http://localhost:*", "http://127.0.0.1:*"));
+    } else {
+        config.setAllowedOriginPatterns(origins);
+    }
+
     config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
     config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
     config.setAllowCredentials(true);
@@ -98,8 +103,6 @@ public CorsConfigurationSource corsConfigurationSource(
     source.registerCorsConfiguration("/**", config);
     return source;
 }
-
-    // NOVO: as regras de rota
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    JwtDecoder jwtDecoder,
@@ -118,6 +121,9 @@ public CorsConfigurationSource corsConfigurationSource(
             .cors(Customizer.withDefaults())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> a
+                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                .requestMatchers("/error").permitAll()
+               .requestMatchers(HttpMethod.POST, "/auth/login", "/usuarios").permitAll()
                 .requestMatchers("/error").permitAll()
                 .requestMatchers(HttpMethod.POST, "/auth/login", "/usuarios").permitAll()
                 .requestMatchers(HttpMethod.POST, "/sessoes").hasRole("PROFESSOR")

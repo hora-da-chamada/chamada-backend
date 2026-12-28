@@ -99,4 +99,10 @@ public Page<SessaoChamadaResponseDTO> listarSessoesAtivas(Pageable pageable) {
         }
         return sessao;
     }
+
+    @Transactional(readOnly = true)
+public Page<SessaoChamadaResponseDTO> listarHistorico(UUID professorId, Pageable pageable) {
+    return sessaoRepository.findByProfessorIdAndAtivaFalse(professorId, pageable)
+            .map(SessaoChamadaResponseDTO::fromEntity);
+}
 }

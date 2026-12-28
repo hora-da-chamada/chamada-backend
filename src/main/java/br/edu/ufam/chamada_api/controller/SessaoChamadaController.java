@@ -62,4 +62,12 @@ public ResponseEntity<Page<SessaoChamadaResponseDTO>> listarAtivas(
         @PageableDefault(size = 20, sort = "dataHoraInicio", direction = Sort.Direction.DESC) Pageable pageable) {
     return ResponseEntity.ok(service.listarSessoesAtivas(pageable));
 }
+
+@GetMapping("/historico")
+public ResponseEntity<Page<SessaoChamadaResponseDTO>> historico(
+        Principal principal,
+        @PageableDefault(size = 20, sort = "dataHoraInicio", direction = Sort.Direction.DESC) Pageable pageable) {
+    UUID professorId = UUID.fromString(principal.getName());
+    return ResponseEntity.ok(service.listarHistorico(professorId, pageable));
+}
 }

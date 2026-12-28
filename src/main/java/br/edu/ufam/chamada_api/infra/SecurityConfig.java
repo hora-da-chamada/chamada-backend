@@ -102,7 +102,7 @@ public CorsConfigurationSource corsConfigurationSource(
     UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
     source.registerCorsConfiguration("/**", config);
     return source;
-}
+}   
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    JwtDecoder jwtDecoder,
@@ -131,6 +131,7 @@ public CorsConfigurationSource corsConfigurationSource(
                 .requestMatchers(HttpMethod.GET, "/sessoes/*/presencas").hasRole("PROFESSOR")
                 .requestMatchers(HttpMethod.POST, "/presencas").hasRole("ALUNO")
                 .requestMatchers(HttpMethod.GET, "/sessoes/minhas").hasRole("PROFESSOR")
+                .requestMatchers(HttpMethod.GET, "/sessoes/historico").hasRole("PROFESSOR")
                 .anyRequest().authenticated())
             .exceptionHandling(e -> e
                 .authenticationEntryPoint(naoAutenticado)

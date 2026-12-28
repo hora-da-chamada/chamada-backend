@@ -20,4 +20,7 @@ public interface SessaoChamadaRepository extends JpaRepository<SessaoChamada, UU
         @Modifying
     @Query("update SessaoChamada s set s.ativa = false where s.ativa = true and s.dataHoraInicio < :limite")
     int encerrarIniciadasAntesDe(@Param("limite") LocalDateTime limite);
+
+    @EntityGraph(attributePaths = {"professor"})
+    Page<SessaoChamada> findByProfessorIdAndAtivaFalse(UUID professorId, Pageable pageable);
 }

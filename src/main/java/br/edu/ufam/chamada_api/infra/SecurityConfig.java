@@ -132,6 +132,7 @@ public CorsConfigurationSource corsConfigurationSource(
                 .requestMatchers(HttpMethod.POST, "/presencas").hasRole("ALUNO")
                 .requestMatchers(HttpMethod.GET, "/sessoes/minhas").hasRole("PROFESSOR")
                 .requestMatchers(HttpMethod.GET, "/sessoes/historico").hasRole("PROFESSOR")
+                .requestMatchers(HttpMethod.POST, "/usuarios/professores").hasRole("PROFESSOR")
                 .anyRequest().authenticated())
             .exceptionHandling(e -> e
                 .authenticationEntryPoint(naoAutenticado)

@@ -23,4 +23,9 @@ public class UsuarioController {
         UsuarioResponseDTO novoUsuario = service.cadastrar(dto); 
         return ResponseEntity.ok(novoUsuario);
     }
+    
+    @PostMapping("/professores")
+public ResponseEntity<UsuarioResponseDTO> criarProfessor(@RequestBody @Valid UsuarioRegistroDTO dto) {
+    return ResponseEntity.ok(service.cadastrarProfessor(dto));
+}
 }

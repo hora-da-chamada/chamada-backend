@@ -21,29 +21,36 @@ private final PasswordEncoder passwordEncoder;
     this.passwordEncoder = passwordEncoder;
 }
 
-    @Transactional
-    public UsuarioResponseDTO cadastrar(UsuarioRegistroDTO dto) {
-        String emailSanitizado = dto.email().trim().toLowerCase();
-        String matriculaSanitizada = dto.matricula().trim();
+   @Transactional
+public UsuarioResponseDTO cadastrar(UsuarioRegistroDTO dto) {
+    return criar(dto, TipoUsuario.ALUNO);
+}
 
-        if (repository.findByMatricula(matriculaSanitizada).isPresent()) {
-            throw new ConflitoException("Já existe um usuário com esta matrícula");
-        }
-        if (repository.findByEmail(emailSanitizado).isPresent()) { 
-            throw new ConflitoException("Já existe um usuário com este e-mail");
-        }
+@Transactional
+public UsuarioResponseDTO cadastrarProfessor(UsuarioRegistroDTO dto) {
+    return criar(dto, TipoUsuario.PROFESSOR);
+}
 
-        Usuario usuario = new Usuario();
-        usuario.setNome(dto.nome().trim());
-        usuario.setEmail(emailSanitizado);
-        usuario.setMatricula(matriculaSanitizada);
-        usuario.setSenhaHash(passwordEncoder.encode(dto.senha()));
-        usuario.setTipo(TipoUsuario.ALUNO);
-        usuario.setTipo(TipoUsuario.ALUNO); 
+private UsuarioResponseDTO criar(UsuarioRegistroDTO dto, TipoUsuario tipo) {
+    String email = dto.email().trim().toLowerCase();
+    String matricula = dto.matricula().trim();
 
-        Usuario usuarioSalvo = repository.save(usuario);
-        return UsuarioResponseDTO.fromEntity(usuarioSalvo);
+    if (repository.findByMatricula(matricula).isPresent()) {
+        throw new ConflitoException("Já existe um usuário com esta matrícula");
     }
+    if (repository.findByEmail(email).isPresent()) {
+        throw new ConflitoException("Já existe um usuário com este e-mail");
+    }
+
+    Usuario usuario = new Usuario();
+    usuario.setNome(dto.nome().trim());
+    usuario.setEmail(email);
+    usuario.setMatricula(matricula);
+    usuario.setSenhaHash(passwordEncoder.encode(dto.senha()));
+    usuario.setTipo(tipo);
+
+    return UsuarioResponseDTO.fromEntity(repository.save(usuario));
+}
 
     @Transactional(readOnly = true)
     public List<UsuarioResponseDTO> listarTodos() {

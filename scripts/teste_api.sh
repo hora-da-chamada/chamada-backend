@@ -4,7 +4,6 @@ H='Content-Type: application/json'
 TS=$(date +%s)
 SENHA_ALUNO='senha12345'
 
-# req "descrição" MÉTODO /rota "token" 'corpo-json'
 req() {
   local desc=$1 method=$2 path=$3 token=$4 body=$5
   local args=(-s -w "\n[HTTP %{http_code}]" -X "$method" "$BASE$path")
@@ -13,13 +12,11 @@ req() {
   echo; echo "== $desc"; curl "${args[@]}"; echo
 }
 
-# login "email" "senha" -> imprime só o token
 login() {
   curl -s -X POST "$BASE/auth/login" -H "$H" \
     -d "{\"email\":\"$1\",\"senha\":\"$2\"}" \
     | sed -nE 's/.*"token":"([^"]+)".*/\1/p'
 }
-# id_de: extrai o primeiro "id" do JSON lido da entrada
 id_de() { sed -nE 's/.*"id":"([^"]+)".*/\1/p'; }
 pin_de() { sed -nE 's/.*"codigoAcesso":"([0-9]{4})".*/\1/p'; }
 sessao() { # sessao TOKEN NOME -> JSON da sessão aberta
@@ -95,3 +92,19 @@ req "22 presença em sessão encerrada (422)" POST /presencas "$ALUNO_B" "{\"ses
 # ---------- TOKEN ----------
 req "29 /auth/me com token válido (200)" GET /auth/me "$PROF"
 req "30 token adulterado (401)" GET /auth/me "${PROF:0:-3}abc"
+
+# ---------- /minhas, HISTÓRICO E PROFESSORES ----------
+req "15b professor lista as próprias ativas, com PIN (200)" GET /sessoes/minhas "$PROF"
+req "15c aluno em /sessoes/minhas (403)" GET /sessoes/minhas "$ALUNO_A"
+req "31 histórico do professor (200, tem 'Calculo I', sem codigoAcesso)" GET /sessoes/historico "$PROF"
+req "32 aluno no histórico (403)" GET /sessoes/historico "$ALUNO_A"
+req "33 histórico sem token (401)" GET /sessoes/historico ""
+req "34 aluno cria professor (403)" POST /usuarios/professores "$ALUNO_A" "{\"nome\":\"X\",\"email\":\"x.$TS@teste.com\",\"matricula\":\"XP$TS\",\"senha\":\"$SENHA_ALUNO\"}"
+req "35 criar professor sem token (401)" POST /usuarios/professores "" "{\"nome\":\"X\",\"email\":\"x.$TS@teste.com\",\"matricula\":\"XP$TS\",\"senha\":\"$SENHA_ALUNO\"}"
+req "36 professor cria professor (200, tipo PROFESSOR)" POST /usuarios/professores "$PROF" "{\"nome\":\"Prof Dois\",\"email\":\"prof2.$TS@teste.com\",\"matricula\":\"P2$TS\",\"senha\":\"$SENHA_ALUNO\"}"
+req "37 e-mail repetido (409)" POST /usuarios/professores "$PROF" "{\"nome\":\"Prof Dois\",\"email\":\"prof2.$TS@teste.com\",\"matricula\":\"P3$TS\",\"senha\":\"$SENHA_ALUNO\"}"
+PROF2B=$(login "prof2.$TS@teste.com" "$SENHA_ALUNO")
+req "38 novo professor entra e é PROFESSOR (200)" GET /auth/me "$PROF2B"
+req "39 novo professor encerra sessão alheia (403)" PUT "/sessoes/$S2/encerrar" "$PROF2B"
+req "40 novo professor lê presentes de sessão alheia (403)" GET "/sessoes/$SESS/presencas" "$PROF2B"
+req "41 histórico do novo professor vem vazio (200)" GET /sessoes/historico "$PROF2B"

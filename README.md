@@ -20,8 +20,9 @@ Variáveis de ambiente:
 | `DB_USER` | sim | usuário do banco |
 | `DB_PASSWORD` | sim | senha do banco |
 | `JWT_SECRET` | sim | segredo de assinatura do token, mínimo 32 caracteres (`openssl rand -base64 48`) |
-| `CORS_ORIGINS` | não | origens permitidas, separadas por vírgula (padrão: `http://localhost:3000`). O app Android não usa CORS; só importa para clientes web |
+| `CORS_ORIGINS` | não | origens permitidas no navegador, separadas por vírgula, com curinga de porta (`http://localhost:*`). Vazia: aceita só `localhost` e `127.0.0.1`, em qualquer porta. O app Android não usa CORS |
 | `PORT` | não | porta do servidor (padrão: `8080`). Serviços de hospedagem definem esta variável |
+| `APP_SESSAO_DURACAO_MAXIMA_HORAS` | não | horas até uma chamada esquecida ser encerrada sozinha (padrão: `6`) |
 | `APP_SEED_PROFESSORES_0_NOME`, `_EMAIL`, `_MATRICULA`, `_SENHA` | não | cria um professor na inicialização (`_1_`, `_2_`... para outros) |
 
 ```bash
@@ -58,7 +59,7 @@ levar mais de 1 minuto. O app aguarda até 60 segundos antes de mostrar erro.
 ## Testes
 
 - Unitários: `./mvnw test`. O teste `contextLoads` está desativado por precisar de banco.
-- De ponta a ponta contra uma API em execução (local ou publicada):
+- De ponta a ponta contra uma API em execução (local ou publicada), 41 casos:
 
 ```bash
 BASE=https://SUA-API.onrender.com \
@@ -67,21 +68,26 @@ PROF_EMAIL='...' PROF_SENHA='...' \
 grep -E "^== |\[HTTP" resultado.txt
 ```
 
-`BASE` é opcional (padrão: `http://localhost:8080`). Para o caso 26b (outro professor não encerra a
-chamada alheia), defina também `PROF2_EMAIL` e `PROF2_SENHA`. O caso 4 exige este `INSERT` no banco:
+`BASE` é opcional (padrão: `http://localhost:8080`). Cada caso traz o código esperado no título.
+O caso 4 exige este `INSERT` no banco:
 
 ```sql
 INSERT INTO tb_usuario (id, nome, email, matricula, tipo)
 VALUES (gen_random_uuid(), 'Sem Senha', 'semsenha@teste.com', 'S001', 'ALUNO');
 ```
 
-O script cria alunos e sessões de teste a cada execução. Não rode contra um banco com dados reais.
+O script cria alunos, professores (`prof2.<timestamp>@teste.com`) e sessões de teste a cada
+execução. Não rode contra um banco com dados reais e remova os dados de teste depois
+(e-mails `@teste.com`, preservando o professor do seed).
+`PROF2_EMAIL` e `PROF2_SENHA` são opcionais: o outro professor dos casos de permissão
+é criado pelo próprio script.
 
 ## Perfis e autenticação
 
-- `POST /usuarios` cadastra um **aluno**. Não existe cadastro aberto de professor.
-- Professores são criados pelo **seed** (variáveis `APP_SEED_PROFESSORES_*`).
-  O seed só cria quem ainda não existe e nunca altera nem promove usuários existentes.
+- `POST /usuarios` cadastra um **aluno**. O campo `tipo`, se enviado, é ignorado.
+- Professores são criados de duas formas: pelo **seed** (variáveis `APP_SEED_PROFESSORES_*`,
+  que só cria quem ainda não existe e nunca altera usuários existentes) ou por
+  **outro professor logado**, em `POST /usuarios/professores`.
 - `POST /auth/login` devolve um token JWT (validade de 8 horas). Nas demais rotas,
   envie `Authorization: Bearer <token>`.
 
@@ -90,19 +96,24 @@ O script cria alunos e sessões de teste a cada execução. Não rode contra um 
 | Método e rota | Quem acessa | Descrição |
 |---|---|---|
 | `POST /usuarios` | público | cadastra aluno: `{nome, email, matricula, senha}` (senha de 8 a 72 caracteres) |
+| `POST /usuarios/professores` | professor | cadastra professor, mesmo corpo de `POST /usuarios` |
 | `POST /auth/login` | público | `{email, senha}` → `{token, usuario}` |
 | `GET /auth/me` | autenticado | usuário dono do token |
 | `POST /sessoes` | professor | abre sessão: `{nomeDisciplina}` → sessão com `codigoAcesso` (PIN) |
-| `GET /sessoes/minhas` | professor | as próprias sessões abertas, **com** o PIN (paginado) |
+| `GET /sessoes/minhas` | professor | as próprias sessões **abertas**, com o PIN (paginado) |
+| `GET /sessoes/historico` | professor | as próprias sessões **encerradas**, sem o PIN (paginado, mais recentes primeiro) |
 | `GET /sessoes/ativas` | autenticado | todas as sessões abertas, **sem** o PIN (paginado) |
 | `PUT /sessoes/{id}/encerrar` | professor dono | encerra a sessão |
-| `GET /sessoes/{id}/presencas` | professor dono | alunos presentes (paginado) |
+| `GET /sessoes/{id}/presencas` | professor dono | alunos presentes (paginado, padrão de 50 por página, por horário de registro) |
 | `POST /presencas` | aluno | registra presença: `{sessaoId, codigoAcesso}` |
+
+As listas paginadas aceitam `?page=` e `?size=`.
 
 ## PIN de acesso
 
 - Gerado pelo servidor (4 dígitos, `SecureRandom`) ao abrir a sessão.
-- Aparece apenas para o professor dono (`POST /sessoes` e `GET /sessoes/minhas`). Os alunos nunca o recebem pela API.
+- Aparece apenas para o professor dono (`POST /sessoes` e `GET /sessoes/minhas`). Os alunos
+  nunca o recebem pela API, e o histórico também não o traz.
 - Cada aluno tem **5 tentativas erradas por sessão**; depois recebe 429, mesmo com o PIN certo.
   O contador fica na memória do servidor (zera ao reiniciar e não vale entre instâncias).
 - Sessões abertas antes do PIN existir não aceitam presença.
@@ -110,7 +121,8 @@ O script cria alunos e sessões de teste a cada execução. Não rode contra um 
 ## Encerramento automático
 
 Uma tarefa agendada roda a cada 10 minutos e encerra as sessões abertas há mais de
-6 horas (`app.sessao.duracao-maxima-horas`). Isso evita chamadas esquecidas abertas para sempre.
+6 horas (`APP_SESSAO_DURACAO_MAXIMA_HORAS`). Isso evita chamadas esquecidas abertas para sempre.
+Essas sessões passam a aparecer no histórico.
 
 ## Erros
 
@@ -133,7 +145,9 @@ Todos os erros vêm no formato `{"timestamp": "...", "erro": "mensagem", "status
 - O PIN é fixo durante a sessão; um aluno pode repassá-lo a quem não está na sala.
 - O cadastro de aluno é aberto e não há limite de requisições no login nem no cadastro.
 - Não há recuperação nem troca de senha.
-- Não há rota para consultar chamadas já encerradas: os dados ficam no banco, mas a API só lista as abertas.
+- Qualquer professor pode criar outros professores. Não há perfil de administrador
+  nem rota para remover ou rebaixar contas.
+- O histórico não tem filtro por data ou disciplina.
 - Usuários criados antes do login existir (sem senha) não conseguem entrar.
 - O perfil vai dentro do token: uma mudança de tipo só vale após o token expirar.
 - O esquema do banco é gerado pelo Hibernate (`ddl-auto=update`), sem migrations.

@@ -130,4 +130,17 @@ void listaSessoesDoProfessor() {
     assertEquals(1, resultado.getTotalElements());
     assertEquals("4821", resultado.getContent().get(0).codigoAcesso());
 }
+@Test
+@DisplayName("Histórico devolve as sessões encerradas do professor")
+void historico() {
+    sessao.setAtiva(false);
+    Pageable pagina = PageRequest.of(0, 20);
+    when(sessaoRepository.findByProfessorIdAndAtivaFalse(professor.getId(), pagina))
+            .thenReturn(new PageImpl<>(java.util.List.of(sessao), pagina, 1));
+
+    Page<SessaoChamadaResponseDTO> r = service.listarHistorico(professor.getId(), pagina);
+
+    assertEquals(1, r.getTotalElements());
+    assertFalse(r.getContent().get(0).ativa());
+}
 }

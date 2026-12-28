@@ -68,4 +68,20 @@ class UsuarioServiceTest {
         assertEquals("Já existe um usuário com esta matrícula", exception.getMessage());
         verify(usuarioRepository, never()).save(any(Usuario.class));
     }
+
+    @Test
+@DisplayName("Cadastro de professor cria usuário do tipo PROFESSOR")
+void cadastraProfessor() {
+    UsuarioRegistroDTO dto = new UsuarioRegistroDTO("Maria", "maria@ufam.edu.br", "999", "senha12345");
+    when(usuarioRepository.findByMatricula("999")).thenReturn(Optional.empty());
+    when(usuarioRepository.findByEmail("maria@ufam.edu.br")).thenReturn(Optional.empty());
+    when(passwordEncoder.encode("senha12345")).thenReturn("hash");
+    when(usuarioRepository.save(any(Usuario.class))).thenAnswer(i -> {
+        Usuario u = i.getArgument(0);
+        u.setId(UUID.randomUUID());
+        return u;
+    });
+
+    assertEquals(TipoUsuario.PROFESSOR, usuarioService.cadastrarProfessor(dto).tipo());
+}
 }

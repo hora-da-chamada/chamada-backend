@@ -10,6 +10,7 @@ public record PresencaResponseDTO(
     String nomeDisciplina,
     UUID alunoId,
     String nomeAluno,
+    String matriculaAluno,
     LocalDateTime dataHoraRegistro
 ) {
     public static PresencaResponseDTO fromEntity(Presenca presenca) {
@@ -20,6 +21,7 @@ public record PresencaResponseDTO(
             presenca.getSessao() != null ? presenca.getSessao().getNomeDisciplina() : null,
             presenca.getAluno() != null ? presenca.getAluno().getId() : null,
             presenca.getAluno() != null ? presenca.getAluno().getNome() : null,
+            presenca.getAluno() != null ? presenca.getAluno().getMatricula() : null,
             presenca.getDataHoraRegistro()
         );
     }

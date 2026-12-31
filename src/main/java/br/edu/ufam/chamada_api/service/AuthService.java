@@ -9,6 +9,10 @@ import br.edu.ufam.chamada_api.repository.UsuarioRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import br.edu.ufam.chamada_api.exceptions.LimiteTentativasException;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 import java.util.UUID;
 
@@ -29,20 +33,52 @@ public class AuthService {
         this.tokenService = tokenService;
     }
 
-    @Transactional(readOnly = true)
-    public LoginResponseDTO login(LoginRequestDTO dto) {
-        String email = dto.email().trim().toLowerCase();
+   private static final int MAX_FALHAS = 10;
+private static final long JANELA_MS = 15 * 60_000L;
 
-        Usuario usuario = repository.findByEmail(email)
-                .filter(u -> u.getSenhaHash() != null)
-                .filter(u -> passwordEncoder.matches(dto.senha(), u.getSenhaHash()))
-                .orElseThrow(() -> new NaoAutenticadoException(CREDENCIAIS_INVALIDAS));
+private record Falhas(long inicio, int total) {}
+private final Map<String, Falhas> falhasPorEmail = new ConcurrentHashMap<>();
 
-        return new LoginResponseDTO(
-                tokenService.gerarToken(usuario),
-                UsuarioResponseDTO.fromEntity(usuario));
+@Transactional(readOnly = true)
+public LoginResponseDTO login(LoginRequestDTO dto) {
+    String email = dto.email().trim().toLowerCase();
+    verificarBloqueio(email);
+
+    Optional<Usuario> encontrado = repository.findByEmail(email)
+            .filter(u -> u.getSenhaHash() != null)
+            .filter(u -> passwordEncoder.matches(dto.senha(), u.getSenhaHash()));
+
+    if (encontrado.isEmpty()) {
+        registrarFalha(email);
+        throw new NaoAutenticadoException(CREDENCIAIS_INVALIDAS);
     }
 
+    falhasPorEmail.remove(email);
+    Usuario usuario = encontrado.get();
+    return new LoginResponseDTO(
+            tokenService.gerarToken(usuario),
+            UsuarioResponseDTO.fromEntity(usuario));
+}
+
+private void verificarBloqueio(String email) {
+    Falhas f = falhasPorEmail.get(email);
+    if (f == null) return;
+    if (System.currentTimeMillis() - f.inicio() >= JANELA_MS) {
+        falhasPorEmail.remove(email, f);
+    } else if (f.total() >= MAX_FALHAS) {
+        throw new LimiteTentativasException("Muitas tentativas de login. Aguarde alguns minutos.");
+    }
+}
+
+private void registrarFalha(String email) {
+    long agora = System.currentTimeMillis();
+    falhasPorEmail.merge(email, new Falhas(agora, 1),
+            (atual, nova) -> agora - atual.inicio() >= JANELA_MS
+                    ? nova : new Falhas(atual.inicio(), atual.total() + 1));
+    if (falhasPorEmail.size() > 10_000) {
+        falhasPorEmail.values().removeIf(f -> agora - f.inicio() >= JANELA_MS);
+    }
+}
     @Transactional(readOnly = true)
     public UsuarioResponseDTO buscarPorId(UUID id) {
         return repository.findById(id)

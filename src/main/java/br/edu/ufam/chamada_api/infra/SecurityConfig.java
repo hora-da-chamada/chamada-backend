@@ -25,6 +25,7 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import java.util.Arrays;
 import java.util.List;
 
@@ -66,7 +67,6 @@ public class SecurityConfig {
                 .build();
     }
 
-    // NOVO: transforma a claim "tipo" do token em perfil (ROLE_ALUNO / ROLE_PROFESSOR)
     @Bean
     public JwtAuthenticationConverter jwtAuthenticationConverter() {
         JwtGrantedAuthoritiesConverter authorities = new JwtGrantedAuthoritiesConverter();
@@ -77,8 +77,7 @@ public class SecurityConfig {
         converter.setJwtGrantedAuthoritiesConverter(authorities);
         return converter;
     }
-
-
+    
     @Bean
 public CorsConfigurationSource corsConfigurationSource(
         @Value("${CORS_ORIGINS:${app.cors.allowed-origins:}}") String allowedOrigins) {
@@ -104,9 +103,19 @@ public CorsConfigurationSource corsConfigurationSource(
     return source;
 }   
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http,
-                                                   JwtDecoder jwtDecoder,
-                                                   JwtAuthenticationConverter converter) throws Exception {
+public SecurityFilterChain securityFilterChain(HttpSecurity http,
+        JwtDecoder jwtDecoder,
+        JwtAuthenticationConverter converter,
+        @Value("${app.limites.login-por-minuto:30}") int loginPorMinuto,
+        @Value("${app.limites.cadastro-por-hora:60}") int cadastroPorHora,
+        @Value("${app.limites.cadastro-professor-por-hora:20}") int cadastroProfessorPorHora,
+        @Value("${app.limites.presenca-por-minuto:120}") int presencaPorMinuto) throws Exception {
+
+    var limitador = new LimitadorDeRequisicoesFilter(List.of(
+            new LimitadorDeRequisicoesFilter.Regra("POST", "/auth/login", loginPorMinuto, 60_000L),
+            new LimitadorDeRequisicoesFilter.Regra("POST", "/usuarios", cadastroPorHora, 3_600_000L),
+            new LimitadorDeRequisicoesFilter.Regra("POST", "/usuarios/professores", cadastroProfessorPorHora, 3_600_000L),
+            new LimitadorDeRequisicoesFilter.Regra("POST", "/presencas", presencaPorMinuto, 60_000L)));
 
         AuthenticationEntryPoint naoAutenticado = (req, res, ex) ->
                 escrever(res, HttpServletResponse.SC_UNAUTHORIZED,
@@ -119,6 +128,7 @@ public CorsConfigurationSource corsConfigurationSource(
         http
             .csrf(AbstractHttpConfigurer::disable)
             .cors(Customizer.withDefaults())
+            .addFilterBefore(limitador, UsernamePasswordAuthenticationFilter.class)
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> a
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
@@ -141,7 +151,6 @@ public CorsConfigurationSource corsConfigurationSource(
                 .authenticationEntryPoint(naoAutenticado)
                 .accessDeniedHandler(semPermissao)
                 .jwt(j -> j.decoder(jwtDecoder).jwtAuthenticationConverter(converter)));
-
         return http.build();
     }
 

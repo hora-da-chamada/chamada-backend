@@ -4,6 +4,7 @@ import br.edu.ufam.chamada_api.domain.TipoUsuario;
 import br.edu.ufam.chamada_api.domain.Usuario;
 import br.edu.ufam.chamada_api.dto.LoginRequestDTO;
 import br.edu.ufam.chamada_api.dto.LoginResponseDTO;
+import br.edu.ufam.chamada_api.exceptions.LimiteTentativasException;
 import br.edu.ufam.chamada_api.exceptions.NaoAutenticadoException;
 import br.edu.ufam.chamada_api.repository.UsuarioRepository;
 import br.edu.ufam.chamada_api.service.AuthService;
@@ -97,4 +98,20 @@ class AuthServiceTest {
                 () -> authService.login(new LoginRequestDTO("maria@ufam.edu.br", "senha12345")));
         verifyNoInteractions(passwordEncoder, tokenService);
     }
+
+    @Test
+@DisplayName("Depois de 10 falhas o e-mail fica bloqueado, mesmo com a senha certa")
+void bloqueioPorFalhas() {
+    when(usuarioRepository.findByEmail("maria@ufam.edu.br")).thenReturn(Optional.of(usuario));
+    when(passwordEncoder.matches("errada123", "hash")).thenReturn(false);
+
+    for (int i = 0; i < 10; i++) {
+        assertThrows(NaoAutenticadoException.class,
+                () -> authService.login(new LoginRequestDTO("maria@ufam.edu.br", "errada123")));
+    }
+
+    assertThrows(LimiteTentativasException.class,
+            () -> authService.login(new LoginRequestDTO("maria@ufam.edu.br", "senha12345")));
+    verifyNoInteractions(tokenService);
+}
 }

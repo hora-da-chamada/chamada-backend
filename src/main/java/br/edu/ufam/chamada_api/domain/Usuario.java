@@ -8,9 +8,9 @@ import java.util.UUID;
 @Entity
 @Getter
 @Setter
-@Table(name = "tb_usuario", indexes = {
-    @Index(name = "idx_usuario_matricula", columnList = "matricula"),
-    @Index(name = "idx_usuario_email", columnList = "email")
+  @Table(name = "tb_usuario", uniqueConstraints = {
+    @UniqueConstraint(name = "uk_usuario_email", columnNames = "email"),
+    @UniqueConstraint(name = "uk_usuario_matricula", columnNames = "matricula")
 })
 public class Usuario {
     @Id
